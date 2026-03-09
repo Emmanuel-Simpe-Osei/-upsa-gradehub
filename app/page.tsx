@@ -21,7 +21,7 @@ const staggerChildren = {
 
 export default function Home() {
   return (
-    <main className="min-h-screen bg-gradient-to-b from-gray-50 to-white">
+    <main className="min-h-screen bg-linear-to-b from-gray-50 to-white">
       {/* Decorative background pattern */}
       <div className="absolute inset-0 opacity-5 pointer-events-none">
         <div
@@ -95,7 +95,7 @@ export default function Home() {
                     →
                   </span>
                 </span>
-                <div className="absolute inset-0 bg-gradient-to-r from-[#ffb606]/0 via-[#ffb606]/20 to-[#ffb606]/0 translate-x-[-100%] group-hover:translate-x-[100%] transition-transform duration-1000" />
+                <div className="absolute inset-0 bg-linear-to-r from-[#ffb606]/0 via-[#ffb606]/20 to-[#ffb606]/0 -translate-x-full group-hover:translate-x-full transition-transform duration-1000" />
               </Link>
 
               <Link
@@ -260,7 +260,7 @@ export default function Home() {
                 className="group relative bg-white rounded-2xl p-6 shadow-lg border border-gray-100 hover:shadow-2xl transition-all"
               >
                 <div
-                  className={`absolute inset-0 bg-gradient-to-br ${feature.color} opacity-0 group-hover:opacity-5 rounded-2xl transition-opacity`}
+                  className={`absolute inset-0 bg-linear-to-br ${feature.color} opacity-0 group-hover:opacity-5 rounded-2xl transition-opacity`}
                 />
                 <div className="relative">
                   <div className="text-4xl mb-4">{feature.icon}</div>
@@ -284,8 +284,8 @@ export default function Home() {
           variants={fadeInUp}
           className="mt-32 relative"
         >
-          <div className="absolute inset-0 bg-gradient-to-r from-[#00004e] to-[#1a1a8d] rounded-3xl -z-10" />
-          <div className="relative bg-gradient-to-br from-[#00004e] to-[#1a1a8d] rounded-3xl p-12 text-center overflow-hidden">
+          <div className="absolute inset-0 bg-linear-to-r from-[#00004e] to-[#1a1a8d] rounded-3xl -z-10" />
+          <div className="relative bg-linear-to-br from-[#00004e] to-[#1a1a8d] rounded-3xl p-12 text-center overflow-hidden">
             {/* Decorative elements */}
             <div className="absolute top-0 right-0 w-64 h-64 bg-white/5 rounded-full -translate-y-32 translate-x-32" />
             <div className="absolute bottom-0 left-0 w-48 h-48 bg-[#ffb606]/10 rounded-full translate-y-24 -translate-x-24" />

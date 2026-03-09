@@ -1,7 +1,7 @@
 "use client";
 
-import { useMemo, useState, useRef, useEffect } from "react";
-import { AnimatePresence, motion } from "framer-motion";
+import { useMemo, useState, useRef, type ReactNode } from "react";
+import { AnimatePresence, motion, easeOut } from "framer-motion";
 import BackButton from "@/components/BackButton";
 import { getAppData, type GradeLetter } from "@/lib/appData";
 import {
@@ -52,34 +52,19 @@ const animations = {
   page: {
     initial: { opacity: 0, y: 10 },
     animate: { opacity: 1, y: 0 },
-    transition: { duration: 0.5, ease: [0.16, 1, 0.3, 1] },
+    transition: { duration: 0.5, ease: easeOut },
   },
   card: {
     initial: { opacity: 0, y: 20 },
     animate: { opacity: 1, y: 0 },
-    transition: { duration: 0.5, ease: [0.16, 1, 0.3, 1] },
+    transition: { duration: 0.5, ease: easeOut },
   },
   item: {
     initial: { opacity: 0, x: -10 },
     animate: { opacity: 1, x: 0 },
     exit: { opacity: 0, x: 10 },
-    transition: { duration: 0.3, ease: [0.16, 1, 0.3, 1] },
+    transition: { duration: 0.3, ease: easeOut },
   },
-};
-
-// Grade points mapping
-const GRADE_POINTS: Record<GradeLetter, number> = {
-  A: 4.0,
-  "B+": 3.5,
-  B: 3.25,
-  "B-": 3.0,
-  "C+": 2.5,
-  C: 2.25,
-  "C-": 2.0,
-  D: 1.5,
-  F: 0.0,
-  X: 0.0,
-  Z: 0.0,
 };
 
 // Tooltip Component
@@ -88,9 +73,10 @@ function Tooltip({
   children,
 }: {
   content: string;
-  children: React.ReactNode;
+  children: ReactNode;
 }) {
   const [show, setShow] = useState(false);
+
   return (
     <div className="relative inline-block">
       <div
@@ -100,16 +86,17 @@ function Tooltip({
       >
         {children}
       </div>
+
       <AnimatePresence>
         {show && (
           <motion.div
             initial={{ opacity: 0, y: 5 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 5 }}
-            className="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 px-4 py-3 bg-gray-900 text-white text-sm font-bold rounded-2xl whitespace-normal w-72 z-50 shadow-2xl"
+            className="absolute bottom-full left-1/2 z-50 mb-2 w-72 -translate-x-1/2 transform rounded-2xl bg-gray-900 px-4 py-3 text-sm font-bold whitespace-normal text-white shadow-2xl"
           >
             {content}
-            <div className="absolute top-full left-1/2 transform -translate-x-1/2 border-4 border-transparent border-t-gray-900" />
+            <div className="absolute top-full left-1/2 -translate-x-1/2 transform border-4 border-transparent border-t-gray-900" />
           </motion.div>
         )}
       </AnimatePresence>
@@ -132,16 +119,16 @@ function StatCard({
   return (
     <motion.div
       {...animations.card}
-      className="bg-white rounded-2xl p-4 shadow-lg border border-gray-200 hover:shadow-xl transition-shadow"
+      className="rounded-2xl border border-gray-200 bg-white p-4 shadow-lg transition-shadow hover:shadow-xl"
     >
       <div className="flex items-center justify-between">
         <p className="text-xs font-bold text-gray-700">{label}</p>
-        {tooltip && <Tooltip content={tooltip}>ⓘ</Tooltip>}
+        {tooltip ? <Tooltip content={tooltip}>ⓘ</Tooltip> : null}
       </div>
       <p className="mt-1 text-2xl font-bold text-[#00004e]">{value}</p>
-      {sublabel && (
+      {sublabel ? (
         <p className="mt-1 text-xs font-bold text-gray-700">{sublabel}</p>
-      )}
+      ) : null}
     </motion.div>
   );
 }
@@ -154,9 +141,8 @@ function GradeBadge({
   grade: GradeLetter;
   isResit?: boolean;
 }) {
-  const colors = {
+  const colors: Record<GradeLetter, string> = {
     A: "bg-green-600 text-white font-bold",
-    "A-": "bg-green-500 text-white font-bold",
     "B+": "bg-blue-600 text-white font-bold",
     B: "bg-blue-500 text-white font-bold",
     "B-": "bg-blue-400 text-white font-bold",
@@ -172,15 +158,15 @@ function GradeBadge({
   return (
     <div className="flex items-center gap-2">
       <span
-        className={`px-3 py-1.5 rounded-xl text-sm font-bold border-2 border-gray-300 shadow-sm ${colors[grade] || "bg-gray-700 text-white font-bold"}`}
+        className={`rounded-xl border-2 border-gray-300 px-3 py-1.5 text-sm font-bold shadow-sm ${colors[grade] ?? "bg-gray-700 text-white font-bold"}`}
       >
         {grade}
       </span>
-      {isResit && (
-        <span className="text-xs font-bold text-red-700 bg-red-100 px-2 py-1 rounded-lg border-2 border-red-300">
+      {isResit ? (
+        <span className="rounded-lg border-2 border-red-300 bg-red-100 px-2 py-1 text-xs font-bold text-red-700">
           RESIT
         </span>
-      )}
+      ) : null}
     </div>
   );
 }
@@ -197,19 +183,9 @@ function GradeSelect({
   className?: string;
   includeResitGrades?: boolean;
 }) {
-  const passingGrades: GradeLetter[] = [
-    "A",
-    "A-",
-    "B+",
-    "B",
-    "B-",
-    "C+",
-    "C",
-    "C-",
-  ];
+  const passingGrades: GradeLetter[] = ["A", "B+", "B", "B-", "C+", "C", "C-"];
   const allGrades: GradeLetter[] = [
     "A",
-    "A-",
     "B+",
     "B",
     "B-",
@@ -226,13 +202,12 @@ function GradeSelect({
     <select
       value={value}
       onChange={(e) => onChange(e.target.value as GradeLetter)}
-      className={`appearance-none bg-white border-2 border-gray-300 rounded-xl px-3 py-2 text-sm font-bold text-gray-900 focus:outline-none focus:ring-2 focus:ring-[#00004e] focus:border-[#00004e] cursor-pointer shadow-sm ${className}`}
+      className={`cursor-pointer appearance-none rounded-xl border-2 border-gray-300 bg-white px-3 py-2 pr-8 text-sm font-bold text-gray-900 shadow-sm outline-none focus:border-[#00004e] focus:ring-2 focus:ring-[#00004e] ${className}`}
       style={{
         backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20' stroke='%2300004e' stroke-width='2'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' d='M6 8l4 4 4-4'/%3E%3C/svg%3E")`,
         backgroundPosition: "right 0.5rem center",
         backgroundSize: "1rem",
         backgroundRepeat: "no-repeat",
-        paddingRight: "2rem",
       }}
     >
       {grades.map((g) => (
@@ -254,16 +229,19 @@ function ProgressBar({
   max?: number;
   label?: string;
 }) {
-  const percentage = (value / max) * 100;
+  const percentage = Math.max(0, Math.min(100, (value / max) * 100));
+
   return (
     <div className="space-y-1">
-      {label && <p className="text-xs font-bold text-gray-700">{label}</p>}
-      <div className="h-2 bg-gray-200 rounded-full overflow-hidden">
+      {label ? (
+        <p className="text-xs font-bold text-gray-700">{label}</p>
+      ) : null}
+      <div className="h-2 overflow-hidden rounded-full bg-gray-200">
         <motion.div
           initial={{ width: 0 }}
           animate={{ width: `${percentage}%` }}
           transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1] }}
-          className="h-full bg-gradient-to-r from-[#00004e] to-[#ffb606] rounded-full"
+          className="h-full rounded-full bg-linear-to-r from-[#00004e] to-[#ffb606]"
         />
       </div>
     </div>
@@ -282,19 +260,20 @@ function PerformanceGraph({
 
   return (
     <div className="mt-4 space-y-3">
-      <div className="flex items-end justify-between h-24 gap-1">
+      <div className="flex h-24 items-end justify-between gap-1">
         {data.map((value, index) => {
           const height = (value / maxValue) * 100;
+
           return (
             <div
               key={index}
-              className="flex-1 flex flex-col items-center gap-1 group"
+              className="group flex flex-1 flex-col items-center gap-1"
             >
               <motion.div
                 initial={{ height: 0 }}
                 animate={{ height: `${height}%` }}
                 transition={{ duration: 0.6, delay: index * 0.1 }}
-                className="w-full rounded-t-lg relative"
+                className="relative w-full rounded-t-lg"
                 style={{
                   background: `linear-gradient(to top, ${
                     value >= 3.6
@@ -315,7 +294,7 @@ function PerformanceGraph({
                   })`,
                 }}
               >
-                <div className="absolute -top-5 left-1/2 transform -translate-x-1/2 opacity-0 group-hover:opacity-100 transition-opacity bg-gray-900 text-white px-1.5 py-0.5 rounded text-[10px] font-bold whitespace-nowrap">
+                <div className="absolute -top-5 left-1/2 -translate-x-1/2 transform rounded bg-gray-900 px-1.5 py-0.5 text-[10px] font-bold whitespace-nowrap text-white opacity-0 transition-opacity group-hover:opacity-100">
                   {value.toFixed(2)}
                 </div>
               </motion.div>
@@ -327,21 +306,21 @@ function PerformanceGraph({
         })}
       </div>
 
-      <div className="flex justify-center gap-2 text-[10px] font-bold flex-wrap">
+      <div className="flex flex-wrap justify-center gap-2 text-[10px] font-bold">
         <div className="flex items-center gap-1">
-          <div className="w-2 h-2 rounded-full bg-green-600" />
+          <div className="h-2 w-2 rounded-full bg-green-600" />
           <span className="text-gray-700">First Class</span>
         </div>
         <div className="flex items-center gap-1">
-          <div className="w-2 h-2 rounded-full bg-blue-600" />
+          <div className="h-2 w-2 rounded-full bg-blue-600" />
           <span className="text-gray-700">Second Upper</span>
         </div>
         <div className="flex items-center gap-1">
-          <div className="w-2 h-2 rounded-full bg-yellow-600" />
+          <div className="h-2 w-2 rounded-full bg-yellow-600" />
           <span className="text-gray-700">Second Lower</span>
         </div>
         <div className="flex items-center gap-1">
-          <div className="w-2 h-2 rounded-full bg-red-600" />
+          <div className="h-2 w-2 rounded-full bg-red-600" />
           <span className="text-gray-700">Below</span>
         </div>
       </div>
@@ -366,7 +345,6 @@ function calculateRequiredSemesterGPA(
   const requiredQP = targetTotalQP - currentQP;
   const requiredGPA = requiredQP / semesterCredits;
 
-  // Calculate maximum possible CGPA with straight A's this semester
   const maxQP = currentQP + 4.0 * semesterCredits;
   const maxPossibleCGPA = maxQP / totalCreditsAfter;
 
@@ -386,62 +364,47 @@ function generateRealisticGrades(
 
   const totalCredits = courses.reduce((sum, c) => sum + c.credits, 0);
 
-  // Step 1: Determine the grade cluster based on required GPA
   let possibleGrades: GradeLetter[];
 
   if (requiredGPA >= 3.7) {
-    // First Class range: Need mostly A's
-    possibleGrades = ["A", "A-"];
+    possibleGrades = ["A"];
   } else if (requiredGPA >= 3.4) {
-    // High Second Upper: Mix of A- and B+
-    possibleGrades = ["A-", "B+"];
+    possibleGrades = ["A", "B+"];
   } else if (requiredGPA >= 3.1) {
-    // Mid Second Upper: Mix of B+ and B
     possibleGrades = ["B+", "B"];
   } else if (requiredGPA >= 2.8) {
-    // Low Second Upper / High Second Lower: Mix of B and B-
     possibleGrades = ["B", "B-"];
   } else if (requiredGPA >= 2.5) {
-    // Second Lower: Mix of B- and C+
     possibleGrades = ["B-", "C+"];
   } else if (requiredGPA >= 2.2) {
-    // Third Class: Mix of C+ and C
     possibleGrades = ["C+", "C"];
   } else {
-    // Pass: Mix of C and C- (no D!)
     possibleGrades = ["C", "C-"];
   }
 
-  // Step 2: Calculate target total quality points
   const targetTotalQP = requiredGPA * totalCredits;
 
-  // Step 3: Create a balanced distribution
   const distribution: GradeLetter[] = [];
   const courseCount = courses.length;
 
-  // Calculate how many of each grade we need
   const higherGrade = possibleGrades[0];
   const lowerGrade = possibleGrades[possibleGrades.length - 1];
 
-  const higherGradePoints = GRADE_POINTS[higherGrade];
-  const lowerGradePoints = GRADE_POINTS[lowerGrade];
+  const higherGradePoints = pointPerCredit[higherGrade];
 
-  // Start with all lower grades
   for (let i = 0; i < courseCount; i++) {
     distribution.push(lowerGrade);
   }
 
   let currentQP = distribution.reduce(
-    (sum, grade, i) => sum + courses[i].credits * GRADE_POINTS[grade],
+    (sum, grade, i) => sum + courses[i].credits * pointPerCredit[grade],
     0,
   );
 
-  // Gradually upgrade courses until we get close to target
   let attempts = 0;
   const maxAttempts = 50;
 
   while (currentQP < targetTotalQP - 0.1 && attempts < maxAttempts) {
-    // Find a course to upgrade
     let bestIndex = -1;
     let bestGain = 0;
 
@@ -450,7 +413,7 @@ function generateRealisticGrades(
 
       const potentialGain =
         courses[i].credits *
-        (higherGradePoints - GRADE_POINTS[distribution[i]]);
+        (higherGradePoints - pointPerCredit[distribution[i]]);
       if (
         potentialGain > bestGain &&
         currentQP + potentialGain <= targetTotalQP + 0.5
@@ -467,16 +430,13 @@ function generateRealisticGrades(
     attempts++;
   }
 
-  // Step 4: Shuffle slightly to avoid patterns (but keep the counts)
   const higherCount = distribution.filter((g) => g === higherGrade).length;
   const lowerCount = courseCount - higherCount;
 
-  // Create a new array with the same counts but shuffled
   const finalDistribution: GradeLetter[] = [];
   for (let i = 0; i < higherCount; i++) finalDistribution.push(higherGrade);
   for (let i = 0; i < lowerCount; i++) finalDistribution.push(lowerGrade);
 
-  // Fisher-Yates shuffle
   for (let i = finalDistribution.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
     [finalDistribution[i], finalDistribution[j]] = [
@@ -485,33 +445,32 @@ function generateRealisticGrades(
     ];
   }
 
-  // Step 5: Sort by credits (optional - give slightly better grades to higher credit courses)
   const courseIndices = courses.map((_, i) => i);
   courseIndices.sort((a, b) => courses[b].credits - courses[a].credits);
 
-  const creditSortedDistribution = new Array(courseCount);
+  const creditSortedDistribution: GradeLetter[] = new Array(courseCount);
   for (let i = 0; i < courseCount; i++) {
     creditSortedDistribution[courseIndices[i]] = finalDistribution[i];
   }
 
-  // Create result
-  return courses.map((course, index) => ({
-    id: course.id,
-    title: course.title,
-    credits: course.credits,
-    grade: creditSortedDistribution[index],
-    qp: course.credits * GRADE_POINTS[creditSortedDistribution[index]],
-    isResit: false,
-  }));
+  return courses.map((course, index) => {
+    const grade = creditSortedDistribution[index];
+    return {
+      id: course.id,
+      title: course.title,
+      credits: course.credits,
+      grade,
+      qp: course.credits * pointPerCredit[grade],
+      isResit: false,
+    };
+  });
 }
 
 // Main Component
 export default function GpaPlannerPage() {
   const data = useMemo(() => getAppData(), []);
   const reportRef = useRef<HTMLDivElement>(null);
-  const [isClient, setIsClient] = useState(false);
 
-  // State
   const [targetClass, setTargetClass] =
     useState<ClassTarget>("Second Class Upper");
   const [totalGraduationCredits, setTotalGraduationCredits] =
@@ -526,26 +485,16 @@ export default function GpaPlannerPage() {
   >([]);
   const [courseError, setCourseError] = useState<string>("");
 
-  // What-If State
-  const [showWhatIf, setShowWhatIf] = useState(false);
   const [whatIfGrades, setWhatIfGrades] = useState<WhatIfGrade[]>([]);
 
-  // Grade Replacement State
-  const [showGradeReplacement, setShowGradeReplacement] = useState(false);
   const [selectedFailedCourse, setSelectedFailedCourse] =
     useState<FailedCourse | null>(null);
   const [retakeGrade, setRetakeGrade] = useState<GradeLetter>("C");
 
-  // PDF Generation
   const [isGeneratingPDF, setIsGeneratingPDF] = useState(false);
   const [showPDFSuccess, setShowPDFSuccess] = useState(false);
   const [pdfError, setPdfError] = useState<string | null>(null);
 
-  useEffect(() => {
-    setIsClient(true);
-  }, []);
-
-  // Calculations
   const allCourses = useMemo(
     () => Object.values(data.coursesBySemesterId).flat(),
     [data],
@@ -567,20 +516,28 @@ export default function GpaPlannerPage() {
   const targetCGPAForClass = getTargetClassPoint(targetClass);
   const remainingCredits = totalGraduationCredits - currentTotals.totalCredits;
 
-  // Failed courses only
   const failedCourses = useMemo(() => {
-    return allCourses
-      .filter((c) => ["F", "X", "Z"].includes(c.grade))
-      .map((c) => ({
-        id: c.id,
-        title: c.title,
-        credits: Number(c.credits),
-        currentGrade: c.grade,
-        semesterId: c.semesterId || "",
-      }));
-  }, [allCourses]);
+    const failed: FailedCourse[] = [];
 
-  // Graduation Plan
+    Object.entries(data.coursesBySemesterId).forEach(
+      ([semesterId, courses]) => {
+        courses.forEach((c) => {
+          if (["F", "X", "Z"].includes(c.grade)) {
+            failed.push({
+              id: c.id,
+              title: c.title,
+              credits: Number(c.credits),
+              currentGrade: c.grade,
+              semesterId,
+            });
+          }
+        });
+      },
+    );
+
+    return failed;
+  }, [data]);
+
   const graduationPlan = useMemo(() => {
     return requiredGpaForTarget({
       currentCGPA,
@@ -597,9 +554,14 @@ export default function GpaPlannerPage() {
 
   const isTargetAttainable =
     graduationPlan.requiredGPA <= 4.0 && graduationPlan.requiredGPA > 0;
-  const maxPossibleCGPA = graduationPlan.maxPossibleCGPA || currentCGPA;
 
-  // Semester Plan
+  const maxPossibleCGPA = useMemo(() => {
+    const currentQP = currentCGPA * currentTotals.totalCredits;
+    const maxQP = currentQP + 4.0 * remainingCredits;
+    const totalCreditsAfter = currentTotals.totalCredits + remainingCredits;
+    return totalCreditsAfter > 0 ? maxQP / totalCreditsAfter : currentCGPA;
+  }, [currentCGPA, currentTotals.totalCredits, remainingCredits]);
+
   const currentSemesterCredits = useMemo(() => {
     return currentSemesterCourses.reduce(
       (sum, course) => sum + (Number(course.credits) || 0),
@@ -608,11 +570,7 @@ export default function GpaPlannerPage() {
   }, [currentSemesterCourses]);
 
   const semesterPlan = useMemo(() => {
-    if (
-      !targetCgpaAfterSemester ||
-      targetCgpaAfterSemester === "" ||
-      currentSemesterCredits === 0
-    ) {
+    if (targetCgpaAfterSemester === "" || currentSemesterCredits === 0) {
       return null;
     }
 
@@ -633,16 +591,18 @@ export default function GpaPlannerPage() {
     ? semesterPlan.requiredGPA <= 4.0 && semesterPlan.requiredGPA > 0
     : false;
 
-  // SUGGESTED GRADES - Based on required semester GPA
   const suggestedGradeMix = useMemo(() => {
     if (
       !semesterPlan ||
       !semesterPlan.requiredGPA ||
       currentSemesterCourses.length === 0
-    )
+    ) {
       return null;
-    if (semesterPlan.requiredGPA > 4.0 || semesterPlan.requiredGPA <= 0)
+    }
+
+    if (semesterPlan.requiredGPA > 4.0 || semesterPlan.requiredGPA <= 0) {
       return null;
+    }
 
     return generateRealisticGrades(
       currentSemesterCourses,
@@ -650,7 +610,6 @@ export default function GpaPlannerPage() {
     );
   }, [currentSemesterCourses, semesterPlan]);
 
-  // What-If Calculation
   const whatIfResult = useMemo(() => {
     if (whatIfGrades.length === 0) return null;
 
@@ -668,7 +627,6 @@ export default function GpaPlannerPage() {
     return { semesterGPA: whatIfGPA, newCGPA: whatIfCGPA };
   }, [whatIfGrades, currentCGPA, currentTotals.totalCredits]);
 
-  // Grade Replacement Calculation
   const replacementResult = useMemo(() => {
     if (!selectedFailedCourse) return null;
 
@@ -694,27 +652,6 @@ export default function GpaPlannerPage() {
     currentTotals.totalCredits,
   ]);
 
-  // Semester Breakdown
-  const semesterBreakdown = useMemo(() => {
-    if (
-      remainingCredits <= 0 ||
-      graduationPlan.requiredGPA > 4.0 ||
-      graduationPlan.requiredGPA <= 0
-    )
-      return null;
-
-    const avgSemesterCredits = 15;
-    const numSemesters = Math.ceil(remainingCredits / avgSemesterCredits);
-    const perSemesterGPA = graduationPlan.requiredGPA;
-
-    return {
-      numSemesters,
-      perSemesterGPA,
-      totalRemaining: remainingCredits,
-    };
-  }, [remainingCredits, graduationPlan.requiredGPA]);
-
-  // Trend Analysis
   const trendData = useMemo(() => {
     const gpas: number[] = [];
     const labels: string[] = [];
@@ -724,6 +661,7 @@ export default function GpaPlannerPage() {
         const totals = calcTotals(
           courses.map((c) => ({ credits: Number(c.credits), grade: c.grade })),
         );
+
         if (totals.totalCredits > 0) {
           const semester = data.semesters.find((s) => s.id === semesterId);
           gpas.push(totals.gpa);
@@ -739,33 +677,6 @@ export default function GpaPlannerPage() {
     return { gpas, labels };
   }, [data]);
 
-  // Risk Assessment
-  const riskAssessment = useMemo(() => {
-    const lowGrades = allCourses.filter((c) =>
-      ["D", "F", "X", "Z"].includes(c.grade),
-    );
-    const failedCourses = allCourses.filter((c) =>
-      ["F", "X", "Z"].includes(c.grade),
-    );
-
-    return {
-      hasLowGrades: lowGrades.length > 0,
-      lowGradeCount: lowGrades.length,
-      failedCount: failedCourses.length,
-      lowGradeCourses: lowGrades.map((c) => ({
-        title: c.title,
-        grade: c.grade,
-      })),
-      riskLevel:
-        failedCourses.length > 0
-          ? "high"
-          : lowGrades.length > 0
-            ? "medium"
-            : "low",
-    };
-  }, [allCourses]);
-
-  // Alternative Targets
   const alternativeTargets = useMemo(() => {
     const targets: Array<{ class: ClassTarget; gpa: number }> = [
       { class: "First Class", gpa: 3.6 },
@@ -794,12 +705,12 @@ export default function GpaPlannerPage() {
       .filter((t) => t.status !== "impossible");
   }, [currentCGPA, currentTotals.totalCredits, totalGraduationCredits]);
 
-  // Handlers
   function addCurrentSemesterCourse() {
     if (!courseTitle.trim()) {
       setCourseError("Please enter a course title");
       return;
     }
+
     setCurrentSemesterCourses((prev) => [
       ...prev,
       {
@@ -808,6 +719,7 @@ export default function GpaPlannerPage() {
         credits: courseCredits,
       },
     ]);
+
     setCourseTitle("");
     setCourseCredits(3);
     setCourseError("");
@@ -819,22 +731,26 @@ export default function GpaPlannerPage() {
   }
 
   function addToWhatIf(course: CurrentSemesterCourseInput) {
-    setShowWhatIf(true);
+    setWhatIfGrades((prev) => {
+      const exists = prev.some((g) => g.courseId === course.id);
+      if (exists) return prev;
+
+      return [
+        ...prev,
+        {
+          courseId: course.id,
+          courseTitle: course.title,
+          credits: course.credits,
+          selectedGrade: "A",
+        },
+      ];
+    });
+
     setTimeout(() => {
       document
         .getElementById("whatif")
         ?.scrollIntoView({ behavior: "smooth", block: "center" });
     }, 100);
-
-    setWhatIfGrades((prev) => [
-      ...prev,
-      {
-        courseId: course.id,
-        courseTitle: course.title,
-        credits: course.credits,
-        selectedGrade: "A",
-      },
-    ]);
   }
 
   function updateWhatIfGrade(courseId: string, grade: GradeLetter) {
@@ -867,7 +783,6 @@ export default function GpaPlannerPage() {
     setPdfError(null);
 
     try {
-      // Ensure the element is visible for capture
       reportRef.current.style.display = "block";
       reportRef.current.style.position = "absolute";
       reportRef.current.style.left = "-9999px";
@@ -886,19 +801,16 @@ export default function GpaPlannerPage() {
         windowHeight: 1200,
       });
 
-      // Hide it again
       reportRef.current.style.display = "none";
       reportRef.current.style.position = "static";
 
       const imgData = canvas.toDataURL("image/png");
-
-      // Calculate dimensions to maintain aspect ratio
-      const imgWidth = 210; // A4 width in mm
-      const pageHeight = 297; // A4 height in mm
+      const imgWidth = 210;
+      const pageHeight = 297;
       const imgHeight = (canvas.height * imgWidth) / canvas.width;
 
       const pdf = new jsPDF({
-        orientation: imgHeight > pageHeight ? "portrait" : "portrait",
+        orientation: "portrait",
         unit: "mm",
       });
 
@@ -913,9 +825,8 @@ export default function GpaPlannerPage() {
         "FAST",
       );
 
-      // Add footer with date
       pdf.setFontSize(10);
-      pdf.setTextColor(0, 0, 78); // Dark blue
+      pdf.setTextColor(0, 0, 78);
       pdf.text(
         `Generated on ${new Date().toLocaleDateString()}`,
         10,
@@ -930,7 +841,6 @@ export default function GpaPlannerPage() {
       console.error("PDF generation failed:", error);
       setPdfError("Failed to generate PDF. Please try again.");
 
-      // Hide it on error
       if (reportRef.current) {
         reportRef.current.style.display = "none";
         reportRef.current.style.position = "static";
@@ -942,18 +852,18 @@ export default function GpaPlannerPage() {
 
   return (
     <main className="min-h-screen bg-gray-100">
-      <div className="max-w-7xl mx-auto px-3 py-4 sm:px-4 sm:py-6 md:px-6 lg:px-8">
+      <div className="mx-auto max-w-7xl px-3 py-4 sm:px-4 sm:py-6 md:px-6 lg:px-8">
         {/* Header */}
         <motion.div
           {...animations.page}
-          className="flex items-center justify-between mb-4"
+          className="mb-4 flex items-center justify-between"
         >
           <BackButton label="Back" />
           <div className="text-center">
-            <h1 className="text-lg sm:text-xl font-bold text-[#00004e]">
+            <h1 className="text-lg font-bold text-[#00004e] sm:text-xl">
               Academic Planner
             </h1>
-            <p className="text-xs font-bold text-gray-700 mt-0.5">
+            <p className="mt-0.5 text-xs font-bold text-gray-700">
               Plan your path to graduation
             </p>
           </div>
@@ -962,39 +872,39 @@ export default function GpaPlannerPage() {
             whileTap={{ scale: 0.98 }}
             onClick={generatePDF}
             disabled={isGeneratingPDF}
-            className="bg-white border-2 border-gray-300 text-gray-800 px-3 py-1.5 rounded-xl text-xs font-bold hover:bg-gray-50 hover:border-[#00004e] transition-all shadow-md flex items-center gap-1"
+            className="flex items-center gap-1 rounded-xl border-2 border-gray-300 bg-white px-3 py-1.5 text-xs font-bold text-gray-800 shadow-md transition-all hover:border-[#00004e] hover:bg-gray-50"
           >
             <span className="text-sm">📄</span>
             <span className="hidden sm:inline">
-              {isGeneratingPDF ? "Generating..." : "Get Study Plan"}
+              {isGeneratingPDF ? "Generating..." : "Get Study Plan PDF"}
             </span>
           </motion.button>
         </motion.div>
 
         {/* Success/Error Messages */}
         <AnimatePresence>
-          {showPDFSuccess && (
+          {showPDFSuccess ? (
             <motion.div
               initial={{ opacity: 0, y: -10 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -10 }}
-              className="mb-3 p-3 bg-green-100 border-2 border-green-400 rounded-xl text-green-800 text-xs font-bold"
+              className="mb-3 rounded-xl border-2 border-green-400 bg-green-100 p-3 text-xs font-bold text-green-800"
             >
               ✅ Your study plan has been downloaded! Check your downloads
               folder.
             </motion.div>
-          )}
+          ) : null}
 
-          {pdfError && (
+          {pdfError ? (
             <motion.div
               initial={{ opacity: 0, y: -10 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -10 }}
-              className="mb-3 p-3 bg-red-100 border-2 border-red-400 rounded-xl text-red-800 text-xs font-bold"
+              className="mb-3 rounded-xl border-2 border-red-400 bg-red-100 p-3 text-xs font-bold text-red-800"
             >
               ❌ {pdfError}
             </motion.div>
-          )}
+          ) : null}
         </AnimatePresence>
 
         {/* Progress Bar */}
@@ -1008,7 +918,7 @@ export default function GpaPlannerPage() {
         </motion.div>
 
         {/* Stats Grid */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-4">
+        <div className="mb-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
           <StatCard
             label="Current CGPA"
             value={currentTotals.totalCredits > 0 ? format2(currentCGPA) : "—"}
@@ -1036,22 +946,22 @@ export default function GpaPlannerPage() {
         </div>
 
         {/* Main Content */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
           {/* Left Column */}
           <div className="space-y-4">
             {/* Graduation Planner */}
             <motion.section
               {...animations.card}
-              className="bg-white rounded-2xl shadow-xl border-2 border-gray-200 p-4"
+              className="rounded-2xl border-2 border-gray-200 bg-white p-4 shadow-xl"
             >
-              <h2 className="text-base font-bold text-[#00004e] mb-3 flex items-center gap-2">
+              <h2 className="mb-3 flex items-center gap-2 text-base font-bold text-[#00004e]">
                 <span className="text-xl">🎓</span>
                 Graduation Goal
               </h2>
 
               <div className="space-y-3">
                 <div>
-                  <label className="block text-xs font-bold text-gray-700 mb-1">
+                  <label className="mb-1 block text-xs font-bold text-gray-700">
                     <Tooltip content="Select the degree class you want to achieve">
                       Target Class
                     </Tooltip>
@@ -1061,7 +971,7 @@ export default function GpaPlannerPage() {
                     onChange={(e) =>
                       setTargetClass(e.target.value as ClassTarget)
                     }
-                    className="w-full px-3 py-2.5 bg-white border-2 border-gray-300 rounded-xl text-sm font-bold text-gray-900 focus:outline-none focus:ring-2 focus:ring-[#00004e] focus:border-[#00004e] transition-all"
+                    className="w-full rounded-xl border-2 border-gray-300 bg-white px-3 py-2.5 text-sm font-bold text-gray-900 transition-all outline-none focus:border-[#00004e] focus:ring-2 focus:ring-[#00004e]"
                   >
                     <option value="First Class" className="font-bold">
                       First Class (3.60–4.00)
@@ -1082,7 +992,7 @@ export default function GpaPlannerPage() {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-gray-700 mb-1">
+                  <label className="mb-1 block text-xs font-bold text-gray-700">
                     <Tooltip content="Total credits required for your program">
                       Total Credits
                     </Tooltip>
@@ -1093,16 +1003,16 @@ export default function GpaPlannerPage() {
                     onChange={(e) =>
                       setTotalGraduationCredits(Number(e.target.value) || 120)
                     }
-                    className="w-full px-3 py-2.5 bg-white border-2 border-gray-300 rounded-xl text-sm font-bold text-gray-900 focus:outline-none focus:ring-2 focus:ring-[#00004e] focus:border-[#00004e] transition-all"
+                    className="w-full rounded-xl border-2 border-gray-300 bg-white px-3 py-2.5 text-sm font-bold text-gray-900 transition-all outline-none focus:border-[#00004e] focus:ring-2 focus:ring-[#00004e]"
                   />
                 </div>
 
-                <div className="bg-gray-50 p-3 rounded-xl border-2 border-gray-200">
-                  <p className="text-xs font-bold text-gray-700 mb-1">
+                <div className="rounded-xl border-2 border-gray-200 bg-gray-50 p-3">
+                  <p className="mb-1 text-xs font-bold text-gray-700">
                     GRADUATION FORECAST
                   </p>
                   {currentTotals.totalCredits === 0 ? (
-                    <p className="text-gray-700 font-bold text-sm">
+                    <p className="text-sm font-bold text-gray-700">
                       Add courses to see forecast
                     </p>
                   ) : !isTargetAttainable ? (
@@ -1110,8 +1020,8 @@ export default function GpaPlannerPage() {
                       <p className="text-base font-bold text-orange-600">
                         ❌ Target not attainable
                       </p>
-                      <p className="text-xs font-bold text-gray-700 mt-1">
-                        Even with straight A's, max CGPA ={" "}
+                      <p className="mt-1 text-xs font-bold text-gray-700">
+                        Even with straight A&apos;s, max CGPA ={" "}
                         {format2(maxPossibleCGPA)}
                       </p>
                     </div>
@@ -1124,7 +1034,7 @@ export default function GpaPlannerPage() {
                       <p className="text-2xl font-bold text-[#00004e]">
                         {format2(graduationPlan.requiredGPA)}
                       </p>
-                      <p className="text-xs font-bold text-gray-700 mt-1">
+                      <p className="mt-1 text-xs font-bold text-gray-700">
                         You need this GPA in your remaining {remainingCredits}{" "}
                         credits
                       </p>
@@ -1133,21 +1043,21 @@ export default function GpaPlannerPage() {
                 </div>
 
                 {/* Alternative Targets */}
-                {alternativeTargets.length > 0 && (
-                  <div className="bg-green-100 p-3 rounded-xl border-2 border-green-400">
-                    <p className="text-xs font-bold text-green-800 mb-2">
+                {alternativeTargets.length > 0 ? (
+                  <div className="rounded-xl border-2 border-green-400 bg-green-100 p-3">
+                    <p className="mb-2 text-xs font-bold text-green-800">
                       ✨ Realistic targets you CAN achieve:
                     </p>
                     <div className="space-y-1.5">
                       {alternativeTargets.map((t) => (
                         <div
                           key={t.class}
-                          className="flex justify-between items-center text-xs"
+                          className="flex items-center justify-between text-xs"
                         >
                           <span className="font-bold text-green-800">
                             {t.class}
                           </span>
-                          <span className="font-bold px-2 py-0.5 bg-white rounded-lg text-green-700 border-2 border-green-400">
+                          <span className="rounded-lg border-2 border-green-400 bg-white px-2 py-0.5 font-bold text-green-700">
                             {t.status === "achieved"
                               ? "✓ Already achieved!"
                               : `Need ${format2(t.requiredGPA)} GPA`}
@@ -1156,23 +1066,23 @@ export default function GpaPlannerPage() {
                       ))}
                     </div>
                   </div>
-                )}
+                ) : null}
               </div>
             </motion.section>
 
             {/* Semester Planner */}
             <motion.section
               {...animations.card}
-              className="bg-white rounded-2xl shadow-xl border-2 border-gray-200 p-4"
+              className="rounded-2xl border-2 border-gray-200 bg-white p-4 shadow-xl"
             >
-              <h2 className="text-base font-bold text-[#00004e] mb-3 flex items-center gap-2">
+              <h2 className="mb-3 flex items-center gap-2 text-base font-bold text-[#00004e]">
                 <span className="text-xl">📚</span>
                 This Semester Plan
               </h2>
 
               <div className="space-y-3">
                 <div>
-                  <label className="block text-xs font-bold text-gray-700 mb-1">
+                  <label className="mb-1 block text-xs font-bold text-gray-700">
                     <Tooltip content="Enter the CGPA you want after this semester">
                       Target CGPA After This Semester
                     </Tooltip>
@@ -1188,13 +1098,13 @@ export default function GpaPlannerPage() {
                       setTargetCgpaAfterSemester(val === "" ? "" : Number(val));
                     }}
                     placeholder="e.g., 3.20"
-                    className="w-full px-3 py-2.5 bg-white border-2 border-gray-300 rounded-xl text-sm font-bold text-gray-900 focus:outline-none focus:ring-2 focus:ring-[#00004e] focus:border-[#00004e] transition-all"
+                    className="w-full rounded-xl border-2 border-gray-300 bg-white px-3 py-2.5 text-sm font-bold text-gray-900 transition-all outline-none focus:border-[#00004e] focus:ring-2 focus:ring-[#00004e]"
                   />
                 </div>
 
                 {/* Add Course */}
-                <div className="bg-gray-100 p-3 rounded-xl border-2 border-gray-200">
-                  <p className="text-xs font-bold text-gray-700 mb-2">
+                <div className="rounded-xl border-2 border-gray-200 bg-gray-100 p-3">
+                  <p className="mb-2 text-xs font-bold text-gray-700">
                     ➕ Add Your Current Courses
                   </p>
                   <div className="space-y-2">
@@ -1202,7 +1112,7 @@ export default function GpaPlannerPage() {
                       value={courseTitle}
                       onChange={(e) => setCourseTitle(e.target.value)}
                       placeholder="e.g., Database Systems"
-                      className="w-full px-3 py-2.5 bg-white border-2 border-gray-300 rounded-xl text-sm font-bold text-gray-900 focus:outline-none focus:ring-2 focus:ring-[#00004e] focus:border-[#00004e]"
+                      className="w-full rounded-xl border-2 border-gray-300 bg-white px-3 py-2.5 text-sm font-bold text-gray-900 outline-none focus:border-[#00004e] focus:ring-2 focus:ring-[#00004e]"
                     />
                     <div className="flex gap-2">
                       <select
@@ -1210,7 +1120,7 @@ export default function GpaPlannerPage() {
                         onChange={(e) =>
                           setCourseCredits(Number(e.target.value))
                         }
-                        className="flex-1 px-3 py-2.5 bg-white border-2 border-gray-300 rounded-xl text-sm font-bold text-gray-900 focus:outline-none focus:ring-2 focus:ring-[#00004e] focus:border-[#00004e]"
+                        className="flex-1 rounded-xl border-2 border-gray-300 bg-white px-3 py-2.5 text-sm font-bold text-gray-900 outline-none focus:border-[#00004e] focus:ring-2 focus:ring-[#00004e]"
                       >
                         <option value={1} className="font-bold">
                           1 credit
@@ -1229,24 +1139,24 @@ export default function GpaPlannerPage() {
                         whileHover={{ scale: 1.02 }}
                         whileTap={{ scale: 0.98 }}
                         onClick={addCurrentSemesterCourse}
-                        className="px-4 py-2.5 bg-[#00004e] text-white font-bold text-sm rounded-xl hover:bg-[#00004e]/90 transition-colors border-2 border-[#ffb606] shadow-md whitespace-nowrap"
+                        className="whitespace-nowrap rounded-xl border-2 border-[#ffb606] bg-[#00004e] px-4 py-2.5 text-sm font-bold text-white shadow-md transition-colors hover:bg-[#00004e]/90"
                       >
                         Add Course
                       </motion.button>
                     </div>
-                    {courseError && (
+                    {courseError ? (
                       <p className="text-xs font-bold text-red-600">
                         {courseError}
                       </p>
-                    )}
+                    ) : null}
                   </div>
                 </div>
 
                 {/* Course List with Suggested Grades */}
-                {currentSemesterCourses.length > 0 && (
-                  <div className="space-y-2 max-h-60 overflow-y-auto pr-1">
-                    <p className="text-xs font-bold text-gray-700 sticky top-0 bg-white py-1">
-                      Your Courses & Target Grades:
+                {currentSemesterCourses.length > 0 ? (
+                  <div className="max-h-60 space-y-2 overflow-y-auto pr-1">
+                    <p className="sticky top-0 bg-white py-1 text-xs font-bold text-gray-700">
+                      Your Courses &amp; Target Grades:
                     </p>
                     <AnimatePresence>
                       {currentSemesterCourses.map((course) => {
@@ -1258,11 +1168,11 @@ export default function GpaPlannerPage() {
                           <motion.div
                             key={course.id}
                             {...animations.item}
-                            className="bg-white p-3 rounded-xl border-2 border-gray-200 shadow-sm"
+                            className="rounded-xl border-2 border-gray-200 bg-white p-3 shadow-sm"
                           >
-                            <div className="flex flex-col sm:flex-row sm:items-center gap-2">
-                              <div className="flex-1 min-w-0">
-                                <p className="font-bold text-gray-900 text-sm truncate">
+                            <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+                              <div className="min-w-0 flex-1">
+                                <p className="truncate text-sm font-bold text-gray-900">
                                   {course.title}
                                 </p>
                                 <p className="text-xs font-bold text-gray-600">
@@ -1270,30 +1180,28 @@ export default function GpaPlannerPage() {
                                 </p>
                               </div>
 
-                              {suggested && (
-                                <div className="flex items-center gap-2 bg-blue-50 px-2 py-1 rounded-lg border-2 border-blue-200">
+                              {suggested ? (
+                                <div className="flex items-center gap-2 rounded-lg border-2 border-blue-200 bg-blue-50 px-2 py-1">
                                   <span className="text-xs font-bold text-[#00004e]">
                                     TARGET:
                                   </span>
                                   <span
-                                    className={`px-2 py-0.5 rounded-lg text-xs font-bold text-white ${
+                                    className={`rounded-lg px-2 py-0.5 text-xs font-bold text-white ${
                                       suggested.grade === "A"
                                         ? "bg-green-600"
-                                        : suggested.grade === "A-"
-                                          ? "bg-green-500"
-                                          : suggested.grade === "B+"
-                                            ? "bg-blue-600"
-                                            : suggested.grade === "B"
-                                              ? "bg-blue-500"
-                                              : suggested.grade === "B-"
-                                                ? "bg-blue-400"
-                                                : suggested.grade === "C+"
-                                                  ? "bg-yellow-600"
-                                                  : suggested.grade === "C"
-                                                    ? "bg-yellow-500"
-                                                    : suggested.grade === "C-"
-                                                      ? "bg-yellow-400"
-                                                      : "bg-gray-600"
+                                        : suggested.grade === "B+"
+                                          ? "bg-blue-600"
+                                          : suggested.grade === "B"
+                                            ? "bg-blue-500"
+                                            : suggested.grade === "B-"
+                                              ? "bg-blue-400"
+                                              : suggested.grade === "C+"
+                                                ? "bg-yellow-600"
+                                                : suggested.grade === "C"
+                                                  ? "bg-yellow-500"
+                                                  : suggested.grade === "C-"
+                                                    ? "bg-yellow-400"
+                                                    : "bg-gray-600"
                                     }`}
                                   >
                                     {suggested.grade}
@@ -1302,14 +1210,14 @@ export default function GpaPlannerPage() {
                                     {format2(suggested.qp)} QP
                                   </span>
                                 </div>
-                              )}
+                              ) : null}
 
                               <div className="flex gap-1">
                                 <motion.button
                                   whileHover={{ scale: 1.05 }}
                                   whileTap={{ scale: 0.95 }}
                                   onClick={() => addToWhatIf(course)}
-                                  className="text-xs font-bold px-2 py-1 bg-purple-100 text-purple-800 rounded-lg border-2 border-purple-400 hover:bg-purple-200 transition-colors"
+                                  className="rounded-lg border-2 border-purple-400 bg-purple-100 px-2 py-1 text-xs font-bold text-purple-800 transition-colors hover:bg-purple-200"
                                 >
                                   What If
                                 </motion.button>
@@ -1319,7 +1227,7 @@ export default function GpaPlannerPage() {
                                   onClick={() =>
                                     removeCurrentSemesterCourse(course.id)
                                   }
-                                  className="text-xs font-bold px-2 py-1 bg-red-100 text-red-800 rounded-lg border-2 border-red-400 hover:bg-red-200 transition-colors"
+                                  className="rounded-lg border-2 border-red-400 bg-red-100 px-2 py-1 text-xs font-bold text-red-800 transition-colors hover:bg-red-200"
                                 >
                                   ✕
                                 </motion.button>
@@ -1330,43 +1238,43 @@ export default function GpaPlannerPage() {
                       })}
                     </AnimatePresence>
                   </div>
-                )}
+                ) : null}
 
                 {/* Semester Result */}
                 {semesterPlan &&
-                  currentSemesterCourses.length > 0 &&
-                  targetCgpaAfterSemester && (
-                    <div className="bg-gray-100 p-3 rounded-xl border-2 border-gray-200">
-                      <p className="text-xs font-bold text-gray-700 mb-1">
-                        THIS SEMESTER FORECAST
-                      </p>
-                      {!isSemesterTargetAttainable ? (
-                        <div>
-                          <p className="text-base font-bold text-orange-600">
-                            ❌ Target not possible this semester
-                          </p>
-                          <p className="text-xs font-bold text-gray-700 mt-1">
-                            Even with straight A's, max CGPA ={" "}
-                            {format2(semesterPlan.maxPossible)}
-                          </p>
-                        </div>
-                      ) : semesterPlan.requiredGPA <= 0 ? (
-                        <p className="text-base font-bold text-green-600">
-                          ✓ You already achieved this target!
+                currentSemesterCourses.length > 0 &&
+                targetCgpaAfterSemester ? (
+                  <div className="rounded-xl border-2 border-gray-200 bg-gray-100 p-3">
+                    <p className="mb-1 text-xs font-bold text-gray-700">
+                      THIS SEMESTER FORECAST
+                    </p>
+                    {!isSemesterTargetAttainable ? (
+                      <div>
+                        <p className="text-base font-bold text-orange-600">
+                          ❌ Target not possible this semester
                         </p>
-                      ) : (
-                        <div>
-                          <p className="text-2xl font-bold text-[#00004e]">
-                            {format2(semesterPlan.requiredGPA)}
-                          </p>
-                          <p className="text-xs font-bold text-gray-700 mt-1">
-                            This is the GPA you need this semester to reach your
-                            goal
-                          </p>
-                        </div>
-                      )}
-                    </div>
-                  )}
+                        <p className="mt-1 text-xs font-bold text-gray-700">
+                          Even with straight A&apos;s, max CGPA ={" "}
+                          {format2(semesterPlan.maxPossible)}
+                        </p>
+                      </div>
+                    ) : semesterPlan.requiredGPA <= 0 ? (
+                      <p className="text-base font-bold text-green-600">
+                        ✓ You already achieved this target!
+                      </p>
+                    ) : (
+                      <div>
+                        <p className="text-2xl font-bold text-[#00004e]">
+                          {format2(semesterPlan.requiredGPA)}
+                        </p>
+                        <p className="mt-1 text-xs font-bold text-gray-700">
+                          This is the GPA you need this semester to reach your
+                          goal
+                        </p>
+                      </div>
+                    )}
+                  </div>
+                ) : null}
               </div>
             </motion.section>
           </div>
@@ -1377,10 +1285,10 @@ export default function GpaPlannerPage() {
             <motion.section
               id="whatif"
               {...animations.card}
-              className="bg-white rounded-2xl shadow-xl border-2 border-gray-200 p-4"
+              className="rounded-2xl border-2 border-gray-200 bg-white p-4 shadow-xl"
             >
-              <div className="flex items-center justify-between mb-3">
-                <h2 className="text-base font-bold text-[#00004e] flex items-center gap-2">
+              <div className="mb-3 flex items-center justify-between">
+                <h2 className="flex items-center gap-2 text-base font-bold text-[#00004e]">
                   <span className="text-xl">🔮</span>
                   What-If Experiment
                 </h2>
@@ -1391,20 +1299,20 @@ export default function GpaPlannerPage() {
 
               <div className="space-y-3">
                 {whatIfGrades.length === 0 ? (
-                  <p className="text-xs font-bold text-gray-600 text-center py-4 border-2 border-dashed border-gray-300 rounded-xl">
-                    Click "What If" on any course to experiment
+                  <p className="rounded-xl border-2 border-dashed border-gray-300 py-4 text-center text-xs font-bold text-gray-600">
+                    Click &quot;What If&quot; on any course to experiment
                   </p>
                 ) : (
                   <>
-                    <div className="space-y-2 max-h-48 overflow-y-auto pr-1">
+                    <div className="max-h-48 space-y-2 overflow-y-auto pr-1">
                       {whatIfGrades.map((grade) => (
                         <motion.div
                           key={grade.courseId}
                           {...animations.item}
-                          className="flex items-center justify-between bg-purple-100 p-2 rounded-xl border-2 border-purple-400"
+                          className="flex items-center justify-between rounded-xl border-2 border-purple-400 bg-purple-100 p-2"
                         >
                           <div className="min-w-0 flex-1">
-                            <p className="font-bold text-gray-900 text-xs truncate">
+                            <p className="truncate text-xs font-bold text-gray-900">
                               {grade.courseTitle}
                             </p>
                             <p className="text-[10px] font-bold text-gray-600">
@@ -1418,13 +1326,13 @@ export default function GpaPlannerPage() {
                                 updateWhatIfGrade(grade.courseId, g)
                               }
                               includeResitGrades={true}
-                              className="text-xs py-1 px-2"
+                              className="px-2 py-1 text-xs"
                             />
                             <motion.button
                               whileHover={{ scale: 1.05 }}
                               whileTap={{ scale: 0.95 }}
                               onClick={() => removeFromWhatIf(grade.courseId)}
-                              className="text-xs font-bold px-1.5 py-1 bg-red-100 text-red-800 rounded-lg border-2 border-red-400"
+                              className="rounded-lg border-2 border-red-400 bg-red-100 px-1.5 py-1 text-xs font-bold text-red-800"
                             >
                               ✕
                             </motion.button>
@@ -1433,34 +1341,34 @@ export default function GpaPlannerPage() {
                       ))}
                     </div>
 
-                    {whatIfResult && (
+                    {whatIfResult ? (
                       <motion.div
                         initial={{ opacity: 0, y: 10 }}
                         animate={{ opacity: 1, y: 0 }}
-                        className="bg-gradient-to-br from-purple-700 to-purple-900 p-3 rounded-xl border-2 border-purple-400 shadow-xl"
+                        className="rounded-xl border-2 border-purple-400 bg-linear-to-br from-purple-700 to-purple-900 p-3 shadow-xl"
                       >
-                        <p className="text-[10px] font-bold text-purple-200 mb-2">
+                        <p className="mb-2 text-[10px] font-bold text-purple-200">
                           EXPERIMENT RESULT
                         </p>
                         <div className="space-y-1 text-xs">
                           <div className="flex justify-between">
-                            <span className="text-white font-bold">
+                            <span className="font-bold text-white">
                               Your semester GPA:
                             </span>
-                            <span className="text-white font-bold">
+                            <span className="font-bold text-white">
                               {format2(whatIfResult.semesterGPA)}
                             </span>
                           </div>
                           <div className="flex justify-between">
-                            <span className="text-white font-bold">
+                            <span className="font-bold text-white">
                               Your new CGPA:
                             </span>
-                            <span className="text-white font-bold">
+                            <span className="font-bold text-white">
                               {format2(whatIfResult.newCGPA)}
                             </span>
                           </div>
-                          <div className="flex justify-between pt-1 border-t border-purple-500">
-                            <span className="text-white font-bold">
+                          <div className="flex justify-between border-t border-purple-500 pt-1">
+                            <span className="font-bold text-white">
                               Change:
                             </span>
                             <span
@@ -1476,7 +1384,7 @@ export default function GpaPlannerPage() {
                           </div>
                         </div>
                       </motion.div>
-                    )}
+                    ) : null}
                   </>
                 )}
               </div>
@@ -1485,16 +1393,16 @@ export default function GpaPlannerPage() {
             {/* Grade Replacement */}
             <motion.section
               {...animations.card}
-              className="bg-white rounded-2xl shadow-xl border-2 border-gray-200 p-4"
+              className="rounded-2xl border-2 border-gray-200 bg-white p-4 shadow-xl"
             >
-              <h2 className="text-base font-bold text-[#00004e] mb-3 flex items-center gap-2">
+              <h2 className="mb-3 flex items-center gap-2 text-base font-bold text-[#00004e]">
                 <span className="text-xl">🔄</span>
                 Retake Failed Courses
               </h2>
 
               <div className="space-y-3">
                 {failedCourses.length === 0 ? (
-                  <div className="bg-green-100 p-3 rounded-xl border-2 border-green-400 text-center">
+                  <div className="rounded-xl border-2 border-green-400 bg-green-100 p-3 text-center">
                     <p className="text-xs font-bold text-green-800">
                       ✅ No failed courses! Great job!
                     </p>
@@ -1505,22 +1413,22 @@ export default function GpaPlannerPage() {
                       ⚠️ You must retake these failed courses (F, X, Z)
                     </p>
 
-                    <div className="space-y-2 max-h-40 overflow-y-auto pr-1">
+                    <div className="max-h-40 space-y-2 overflow-y-auto pr-1">
                       {failedCourses.map((course) => (
                         <motion.button
                           key={course.id}
                           whileHover={{ scale: 1.01 }}
                           whileTap={{ scale: 0.99 }}
                           onClick={() => selectFailedCourse(course.id)}
-                          className={`w-full text-left p-2 rounded-xl border-2 transition-all ${
+                          className={`w-full rounded-xl border-2 p-2 text-left transition-all ${
                             selectedFailedCourse?.id === course.id
-                              ? "bg-orange-100 border-orange-500"
-                              : "bg-gray-100 border-gray-300 hover:border-orange-400"
+                              ? "border-orange-500 bg-orange-100"
+                              : "border-gray-300 bg-gray-100 hover:border-orange-400"
                           }`}
                         >
-                          <div className="flex justify-between items-center">
+                          <div className="flex items-center justify-between">
                             <div className="min-w-0 flex-1">
-                              <p className="font-bold text-gray-900 text-xs truncate">
+                              <p className="truncate text-xs font-bold text-gray-900">
                                 {course.title}
                               </p>
                               <p className="text-[10px] font-bold text-gray-600">
@@ -1536,14 +1444,14 @@ export default function GpaPlannerPage() {
                       ))}
                     </div>
 
-                    {selectedFailedCourse && (
+                    {selectedFailedCourse ? (
                       <motion.div
                         initial={{ opacity: 0, y: 10 }}
                         animate={{ opacity: 1, y: 0 }}
                         className="space-y-3"
                       >
                         <div>
-                          <label className="block text-xs font-bold text-gray-700 mb-1">
+                          <label className="mb-1 block text-xs font-bold text-gray-700">
                             If you retake and get:
                           </label>
                           <GradeSelect
@@ -1554,53 +1462,53 @@ export default function GpaPlannerPage() {
                           />
                         </div>
 
-                        {replacementResult && (
-                          <div className="bg-gradient-to-br from-orange-600 to-orange-700 p-3 rounded-xl border-2 border-orange-400 shadow-xl">
-                            <p className="text-[10px] font-bold text-orange-200 mb-2">
+                        {replacementResult ? (
+                          <div className="rounded-xl border-2 border-orange-400 bg-linear-to-br from-orange-600 to-orange-700 p-3 shadow-xl">
+                            <p className="mb-2 text-[10px] font-bold text-orange-200">
                               YOUR NEW CGPA
                             </p>
                             <div className="space-y-1 text-xs">
                               <div className="flex justify-between">
-                                <span className="text-white font-bold">
+                                <span className="font-bold text-white">
                                   New CGPA:
                                 </span>
-                                <span className="text-white font-bold">
+                                <span className="font-bold text-white">
                                   {format2(replacementResult.newCGPA)}
                                 </span>
                               </div>
                               <div className="flex justify-between">
-                                <span className="text-white font-bold">
+                                <span className="font-bold text-white">
                                   Improvement:
                                 </span>
-                                <span className="text-white font-bold text-green-300">
+                                <span className="font-bold text-green-300">
                                   +{format2(replacementResult.improvement)}
                                 </span>
                               </div>
-                              <div className="flex justify-between pt-1 border-t border-orange-500">
-                                <span className="text-white font-bold">
+                              <div className="flex justify-between border-t border-orange-500 pt-1">
+                                <span className="font-bold text-white">
                                   Your new class:
                                 </span>
-                                <span className="text-white font-bold">
+                                <span className="font-bold text-white">
                                   {replacementResult.class}
                                 </span>
                               </div>
                             </div>
                           </div>
-                        )}
+                        ) : null}
                       </motion.div>
-                    )}
+                    ) : null}
                   </>
                 )}
               </div>
             </motion.section>
 
             {/* Performance Graph */}
-            {trendData.gpas.length > 0 && (
+            {trendData.gpas.length > 0 ? (
               <motion.section
                 {...animations.card}
-                className="bg-white rounded-2xl shadow-xl border-2 border-gray-200 p-4"
+                className="rounded-2xl border-2 border-gray-200 bg-white p-4 shadow-xl"
               >
-                <h2 className="text-base font-bold text-[#00004e] mb-2 flex items-center gap-2">
+                <h2 className="mb-2 flex items-center gap-2 text-base font-bold text-[#00004e]">
                   <span className="text-xl">📈</span>
                   Your Performance History
                 </h2>
@@ -1610,7 +1518,7 @@ export default function GpaPlannerPage() {
                   labels={trendData.labels}
                 />
               </motion.section>
-            )}
+            ) : null}
           </div>
         </div>
 
@@ -1619,42 +1527,42 @@ export default function GpaPlannerPage() {
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.3 }}
-          className="mt-4 bg-gradient-to-br from-[#00004e] to-[#1a1a8d] rounded-2xl shadow-2xl p-4 text-white border-2 border-[#ffb606]"
+          className="mt-4 rounded-2xl border-2 border-[#ffb606] bg-linear-to-br from-[#00004e] to-[#1a1a8d] p-4 text-white shadow-2xl"
         >
-          <div className="flex items-center gap-2 mb-3">
+          <div className="mb-3 flex items-center gap-2">
             <span className="text-xl">📊</span>
             <h3 className="text-sm font-bold">UPSA Degree Classification</h3>
           </div>
 
-          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 text-xs">
+          <div className="grid grid-cols-2 gap-2 text-xs sm:grid-cols-3">
             <div>
-              <p className="text-white font-bold">First Class</p>
+              <p className="font-bold text-white">First Class</p>
               <p className="font-bold text-white">3.60 – 4.00</p>
             </div>
             <div>
-              <p className="text-white font-bold">Second Upper</p>
+              <p className="font-bold text-white">Second Upper</p>
               <p className="font-bold text-white">3.00 – 3.59</p>
             </div>
             <div>
-              <p className="text-white font-bold">Second Lower</p>
+              <p className="font-bold text-white">Second Lower</p>
               <p className="font-bold text-white">2.50 – 2.99</p>
             </div>
             <div>
-              <p className="text-white font-bold">Third Class</p>
+              <p className="font-bold text-white">Third Class</p>
               <p className="font-bold text-white">2.00 – 2.49</p>
             </div>
             <div>
-              <p className="text-white font-bold">Pass</p>
+              <p className="font-bold text-white">Pass</p>
               <p className="font-bold text-white">1.00 – 1.99</p>
             </div>
             <div>
-              <p className="text-white font-bold">Fail</p>
+              <p className="font-bold text-white">Fail</p>
               <p className="font-bold text-white">Below 1.00</p>
             </div>
           </div>
         </motion.div>
 
-        {/* PDF STUDY PLAN - NO FADED TEXT, ALL BOLD */}
+        {/* PDF STUDY PLAN */}
         <div
           ref={reportRef}
           style={{
@@ -1731,78 +1639,88 @@ export default function GpaPlannerPage() {
               📊 YOUR CURRENT STANDING
             </h2>
             <table style={{ width: "100%", borderCollapse: "collapse" }}>
-              <tr>
-                <td
-                  style={{
-                    padding: "8px",
-                    fontWeight: "bold",
-                    color: "#333",
-                    width: "40%",
-                  }}
-                >
-                  Current CGPA:
-                </td>
-                <td
-                  style={{
-                    padding: "8px",
-                    fontWeight: "bold",
-                    color: "#00004e",
-                    fontSize: "18px",
-                  }}
-                >
-                  {format2(currentCGPA)}
-                </td>
-                <td
-                  style={{
-                    padding: "8px",
-                    fontWeight: "bold",
-                    color: "#333",
-                    width: "40%",
-                  }}
-                >
-                  Current Class:
-                </td>
-                <td
-                  style={{
-                    padding: "8px",
-                    fontWeight: "bold",
-                    color: "#00004e",
-                    fontSize: "18px",
-                  }}
-                >
-                  {currentClass}
-                </td>
-              </tr>
-              <tr>
-                <td
-                  style={{ padding: "8px", fontWeight: "bold", color: "#333" }}
-                >
-                  Credits Completed:
-                </td>
-                <td
-                  style={{
-                    padding: "8px",
-                    fontWeight: "bold",
-                    color: "#00004e",
-                  }}
-                >
-                  {currentTotals.totalCredits}
-                </td>
-                <td
-                  style={{ padding: "8px", fontWeight: "bold", color: "#333" }}
-                >
-                  Credits Remaining:
-                </td>
-                <td
-                  style={{
-                    padding: "8px",
-                    fontWeight: "bold",
-                    color: "#00004e",
-                  }}
-                >
-                  {remainingCredits}
-                </td>
-              </tr>
+              <tbody>
+                <tr>
+                  <td
+                    style={{
+                      padding: "8px",
+                      fontWeight: "bold",
+                      color: "#333",
+                      width: "40%",
+                    }}
+                  >
+                    Current CGPA:
+                  </td>
+                  <td
+                    style={{
+                      padding: "8px",
+                      fontWeight: "bold",
+                      color: "#00004e",
+                      fontSize: "18px",
+                    }}
+                  >
+                    {format2(currentCGPA)}
+                  </td>
+                  <td
+                    style={{
+                      padding: "8px",
+                      fontWeight: "bold",
+                      color: "#333",
+                      width: "40%",
+                    }}
+                  >
+                    Current Class:
+                  </td>
+                  <td
+                    style={{
+                      padding: "8px",
+                      fontWeight: "bold",
+                      color: "#00004e",
+                      fontSize: "18px",
+                    }}
+                  >
+                    {currentClass}
+                  </td>
+                </tr>
+                <tr>
+                  <td
+                    style={{
+                      padding: "8px",
+                      fontWeight: "bold",
+                      color: "#333",
+                    }}
+                  >
+                    Credits Completed:
+                  </td>
+                  <td
+                    style={{
+                      padding: "8px",
+                      fontWeight: "bold",
+                      color: "#00004e",
+                    }}
+                  >
+                    {currentTotals.totalCredits}
+                  </td>
+                  <td
+                    style={{
+                      padding: "8px",
+                      fontWeight: "bold",
+                      color: "#333",
+                    }}
+                  >
+                    Credits Remaining:
+                  </td>
+                  <td
+                    style={{
+                      padding: "8px",
+                      fontWeight: "bold",
+                      color: "#00004e",
+                    }}
+                  >
+                    {remainingCredits}
+                  </td>
+                </tr>
+              </tbody>
             </table>
           </div>
 
@@ -1895,15 +1813,15 @@ export default function GpaPlannerPage() {
                     marginTop: "5px",
                   }}
                 >
-                  Even with straight A's, your maximum CGPA would be{" "}
+                  Even with straight A&apos;s, your maximum CGPA would be{" "}
                   {format2(maxPossibleCGPA)}.
                 </p>
               </div>
             )}
           </div>
 
-          {/* THIS SEMESTER PLAN - The main focus */}
-          {semesterPlan && suggestedGradeMix && (
+          {/* THIS SEMESTER PLAN */}
+          {semesterPlan && suggestedGradeMix ? (
             <div
               style={{
                 marginBottom: "30px",
@@ -2065,20 +1983,20 @@ export default function GpaPlannerPage() {
                             backgroundColor:
                               course.grade === "A"
                                 ? "#059669"
-                                : course.grade === "A-"
-                                  ? "#10b981"
-                                  : course.grade === "B+"
-                                    ? "#2563eb"
-                                    : course.grade === "B"
-                                      ? "#3b82f6"
-                                      : course.grade === "B-"
-                                        ? "#60a5fa"
-                                        : course.grade === "C+"
-                                          ? "#d97706"
-                                          : course.grade === "C"
-                                            ? "#f59e0b"
-                                            : course.grade === "C-"
-                                              ? "#fbbf24"
+                                : course.grade === "B+"
+                                  ? "#2563eb"
+                                  : course.grade === "B"
+                                    ? "#3b82f6"
+                                    : course.grade === "B-"
+                                      ? "#60a5fa"
+                                      : course.grade === "C+"
+                                        ? "#d97706"
+                                        : course.grade === "C"
+                                          ? "#f59e0b"
+                                          : course.grade === "C-"
+                                            ? "#fbbf24"
+                                            : course.grade === "D"
+                                              ? "#f97316"
                                               : "#6b7280",
                             padding: "5px 15px",
                             borderRadius: "20px",
@@ -2175,7 +2093,7 @@ export default function GpaPlannerPage() {
                 </p>
               </div>
             </div>
-          )}
+          ) : null}
 
           {/* Study Tips */}
           <div

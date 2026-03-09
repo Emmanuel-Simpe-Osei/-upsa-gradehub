@@ -37,7 +37,7 @@ export default function MobileBottomNav() {
                     whileTap={{ scale: 0.95 }}
                     className={`flex flex-col items-center justify-center gap-1 rounded-xl py-3 px-1 transition-all ${
                       active
-                        ? "bg-gradient-to-br from-[#00004e] to-[#1a1a8d] text-white shadow-lg"
+                        ? "bg-linear-to-br from-[#00004e] to-[#1a1a8d] text-white shadow-lg"
                         : "text-gray-600 hover:bg-gray-100"
                     }`}
                   >
